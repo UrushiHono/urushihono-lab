@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Run all six mechanism demos in sequence and print a one-line verdict
+Run all seven mechanism demos in sequence and print a one-line verdict
 for each: exit status plus the last lines of its output.
 
 Usage:  python run_all.py
@@ -18,6 +18,7 @@ MODULES = [
     ("computational-residue", "residue.py"),
     ("isoperimetric-separation", "lgd.py"),
     ("mortal-oracle", "oracle.py"),
+    ("kairos", "kairos.py"),
 ]
 
 ROOT = Path(__file__).resolve().parent

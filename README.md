@@ -19,6 +19,7 @@ actually run — not to claim the underlying theories are proven.
 | `computational-residue/` | Computational residue: determinant (polynomial time) vs permanent (#P-complete) — the tractability wall measured directly |
 | `isoperimetric-separation/` | Isoperimetric separation / local generative dimension: Metropolis MCMC on small random 3-SAT near the threshold; Hope/Despair asymmetry |
 | `mortal-oracle/` | The Mortal Oracle / artificial sleep: an irreversibly degrading oracle, partial recovery through sleep (noise), reawakening |
+| [kairos/](kairos/README.md) | Learn which intervention to use from earlier USD diagnoses and outcomes, then compare with fixed rules on held-out Ackley trials |
 
 Mechanisms that are not code yet — and the reason for each — are
 summarized in `docs/concepts.md`.
@@ -32,7 +33,11 @@ module):
 python run_all.py
 ```
 
-Or run a single module — each is self-contained and needs only numpy:
+KAIROS reuses the USD and ITE files in this checkout. Run its demo with
+`python kairos/kairos.py` and its tests with `python -m unittest discover -s kairos`.
+The only external dependency is NumPy.
+
+To run an individual script from its directory:
 
 ```
 cd <module>
@@ -40,6 +45,10 @@ python <module>.py
 ```
 
 ## Honest status
+
+- KAIROS is an operational example. On 20 fresh seeds the simple
+  plateau rule had a lower average loss than the learned policy.
+  See [the protocol and limitations](kairos/README.md).
 
 - These are mechanism demonstrations on toy problems. None of them
   validates the underlying theories' claims about real AI systems, and
