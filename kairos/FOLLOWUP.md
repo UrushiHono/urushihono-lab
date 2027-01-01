@@ -79,3 +79,46 @@ Checks that matter:
   estimate. Estimated is ahead by +0.097 but the CI crosses zero
   ([−0.036, +0.198]) at 12 seeds. Whether history adds anything beyond
   the information itself is not yet resolved.
+
+## 5. Sequential, 10-dimensional version (`kairos_seq.py`)
+
+The one-decision trial is replaced by a trajectory in 10-D Ackley:
+60 warmup steps, then 5 decision points 80 steps apart. Each choice
+changes the state the next diagnosis sees. History learns from segment
+gains. Policies are compared on paired trajectories (same start, same
+noise). 4 seeds, train 80 trajectories, test 30. A UCB1 policy (bandit
+baseline selecting from the same estimated table) is included.
+
+Warmup temperature 0.001 (amplitude observable, estimator accuracy
+0.9167), final loss after 460 steps (lower is better):
+
+| policy | final loss | vs estimated |
+|---|---|---|
+| plateau (fixed rule) | 8.0431 | +2.5197 |
+| simple (rule + same estimate) | 6.7160 | +1.1927 |
+| blind (history, no amp) | 5.7647 | +0.2414 |
+| pooled | 5.7009 | +0.1775 |
+| **estimated** | **5.5234** | — |
+| ucb (same table, UCB1) | 5.5235 | +0.0002 |
+| oracle (true label) | 5.3793 | −0.1440 |
+
+Findings:
+
+- The comparison left open in section 4 resolves here: given the
+  *same* estimated information, history beats the fixed rule by
+  +1.19 (95% CI [+0.74, +1.64]). In a trajectory, the rule's single
+  heuristic compounds at every decision point; the learned table
+  conditions on diagnosis × band × amplitude jointly.
+- UCB1 ties greedy selection on the same table (+0.0002). The gain
+  is in the information and the table, not the selection rule.
+- Control at temperature 0: estimator accuracy 0.4833 (chance), and
+  estimated / blind / pooled / ucb all coincide near 5.63, while the
+  oracle (5.2757) keeps its edge. No leakage, and when nothing is
+  observable the history variants collapse onto each other.
+- Even blind history beats the fixed rule by a wide margin in this
+  setting (5.76 vs 8.04), unlike the one-decision 2-D case where the
+  rule was near-optimal.
+
+Limits: still a synthetic landscape, and final losses (~5.5) are far
+from the Ackley optimum of 0 — this compares policies, it does not
+solve the problem. Smaller config than sections 1–4 (4 seeds).
