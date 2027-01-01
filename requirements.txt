@@ -1,2 +1,3 @@
-# The only dependency of every module in this repository.
 numpy
+scikit-learn
+scipy

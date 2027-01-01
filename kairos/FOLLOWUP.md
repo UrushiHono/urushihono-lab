@@ -270,3 +270,44 @@ taken only where the recorded evidence says breaking the rule
 pays. Open point from section 8: the base schedule is
 task-dependent (it collapses on iris), so choosing the schedule
 is part of the design, not a constant.
+
+## 10. Deviation learning, first test (kairos_deviate.py)
+
+Built on the fork machinery. The default is the fixed schedule
+of section 8, (warm, warm, warm, hot, hot), used unchanged for
+all tasks. Calibration follows the schedule itself; at every
+step, each alternative is branched once and then returned to
+the schedule, giving the one-deviation advantage
+log(L_end(scheduled) / L_end(a)) for every on-schedule state
+(96 digit trials, 480 rows). The policy deviates only when the
+predicted advantage of the best alternative exceeds k times
+the forest's tree disagreement (dev0: k = 0, dev1: k = 1).
+
+| policy | digits | wine | iris |
+|---|---|---|---|
+| schedule | 0.091032 | 0.047956 | 0.148283 |
+| dev0 | 0.091021 | 0.048073 | 0.147787 |
+| dev1 | 0.091021 | 0.048036 | 0.148283 |
+| memory (§7) | 0.093955 | 0.048872 | 0.119072 |
+| simple | 0.097136 | 0.047085 | 0.105014 |
+
+Findings:
+
+- The safety property works: the deviation policy never does
+  worse than its schedule by more than noise on digits/wine,
+  and dev1 collapses to the schedule exactly on iris.
+- But it also gains almost nothing: −0.000011 on digits,
+  +0.0001 on wine. At on-schedule states, profitable one-step
+  deviations are rare or absent — the schedule was itself
+  distilled from what worked, and the alternatives, once
+  returned to the schedule, rarely beat it.
+- The anchor dominates: on iris the schedule is bad (0.148283)
+  and no deviation policy anchored to it comes close to simple
+  (0.105014). Deviation learning polishes a right default; it
+  cannot rescue a wrong one. Schedule selection per task is
+  therefore not a detail but the main open problem.
+- Unmeasured by construction: deviations from off-schedule
+  states, and interactions between two deviations.
+
+Also fixed: requirements.txt now lists scikit-learn and scipy
+alongside numpy (kairos_real and kairos_fork need them).
