@@ -122,3 +122,41 @@ Findings:
 Limits: still a synthetic landscape, and final losses (~5.5) are far
 from the Ackley optimum of 0 — this compares policies, it does not
 solve the problem. Smaller config than sections 1–4 (4 seeds).
+
+## 6. Real data: neural-network training control (`kairos_real.py`)
+
+The history, estimator and UCB from the sections above, applied to
+real supervised training (handwritten digits; the digits-calibrated
+history then reused unchanged on wine classification). Five recovery
+decisions in the late phase of training (warmup 1200 steps, segments
+of 120), 64 test seeds. Test loss, lower is better. Reproduced
+independently from the author's code; every reported number matched.
+
+| policy | digits | wine |
+|---|---|---|
+| simple (fixed rule) | 0.09704 | 0.04402 |
+| **estimated (KAIROS, short-term reward)** | **0.10155** | **0.04597** |
+| ucb | 0.09585 | 0.04510 |
+| keep (no intervention) | 0.09486 | 0.04383 |
+| increase (always double LR) | 0.08911 | 0.04523 |
+| reduce (always halve LR) | 0.09975 | 0.04368 |
+| delayed (long-term reward) | 0.08911 | 0.04523 |
+
+KAIROS lost on real data. It also lost to doing nothing. The cause
+was localized by rescoring the *same* history with a long-term
+reward R(t) = L(t) − L(T) instead of the segment gain
+R(t) = L(t) − L(t+1): the choices reversed, digits improved from
+0.10155 to 0.08911 — and the long-term version's actions became
+identical to the always-double-LR fixed rule on both tasks. Under
+short-term reward the history had learned the reward's artifact
+(restore-best + lower LR looks good for one segment), not a
+context-dependent judgment.
+
+Also observed in the full output: blind, pooled and rollback finish
+with exactly the estimated policy's losses on both tasks — in the
+late phase the learned table's choices coincide with them.
+
+Next verification targets, as posed by the author: what should
+KAIROS remember? Current state plus the previous intervention, the
+intervention streak count, the current learning rate, and delayed
+effects. Context-dependent judgment on real data is still unproven.
