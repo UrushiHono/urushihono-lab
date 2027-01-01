@@ -311,3 +311,38 @@ Findings:
 
 Also fixed: requirements.txt now lists scikit-learn and scipy
 alongside numpy (kairos_real and kairos_fork need them).
+
+## 11. Schedule selection, measured on its own (kairos_sched.py)
+
+Seven fixed five-move schedules were evaluated on all tasks,
+and each task's schedule was then selected using only
+validation losses on disjoint selection seeds (9100-9163);
+test data never entered the selection.
+
+Test losses (eval seeds 8100-8163):
+
+| schedule | digits | wine | iris |
+|---|---|---|---|
+| warm warm warm hot hot (§8) | 0.091032 | 0.047956 | 0.148283 |
+| hold x5 | 0.095079 | 0.047461 | 0.116767 |
+| usd x5 | 0.100091 | 0.047216 | 0.102417 |
+| warm x5 | 0.089776 | 0.049253 | 0.202968 |
+| hot x5 | 0.102016 | 0.049355 | 0.104713 |
+| hold warm warm hot hot | 0.093653 | 0.048689 | 0.124253 |
+| warm hot warm hot hot | 0.097842 | 0.048882 | 0.112498 |
+
+The validation-based selection picked the test-best candidate
+on all three tasks: warm x5 for digits (0.089776, better than
+the section-8 schedule and than the gated increase rule),
+usd x5 for wine (0.047216; the state-based simple rule, 0.047085,
+remains marginally ahead there), and usd x5 for iris (0.102417,
+better than simple at 0.105014 and memory at 0.119072, where the
+section-8 schedule collapses to 0.148283).
+
+Conclusion: choosing the default per task is cheap and
+reliable, and a selected constant schedule is currently the
+strongest policy on two of the three tasks. The deviation
+learner of section 10 now has a correct anchor per task.
+Caveat: the pool is small and hand-made, and selecting among
+seven candidates with 64 seeds is an easy problem; whether
+selection scales to large pools is untested.
