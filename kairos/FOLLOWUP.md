@@ -160,3 +160,113 @@ Next verification targets, as posed by the author: what should
 KAIROS remember? Current state plus the previous intervention, the
 intervention streak count, the current learning rate, and delayed
 effects. Context-dependent judgment on real data is still unproven.
+
+## 7. Counterfactual forks (kairos_fork.py)
+
+The history is no longer scored by what happened after the action
+that was taken. At every decision point, all four actions are
+branched from the same checkpoint with the same minibatch sequence
+and rolled out to the same terminal point, so every state carries
+all four counterfactual terminal losses. The learned target is the
+advantage over holding, G(s,a) = log(L_end(hold) / L_end(a)),
+fit by an ExtraTrees regressor on 14 features: stage, normalized
+loss, drift, jitter, gap from best, estimated amplitude, log2 of
+the current learning rate, the previous action (one-hot), the
+intervention streak, and the last two loss changes. Ablations:
+state (first 6 features), rate (first 7), short (all features,
+next-segment target), clock (stage only). A swap audit replays
+each seed's chosen action sequence on the other seeds.
+
+Calibration: 96 digit trials, 448 fork rows, 760,320 updates.
+Evaluation: 64 fresh seeds per task. Muse ran the author's code
+and reproduced every printed number.
+
+| policy | digits | wine | iris |
+|---|---|---|---|
+| **memory (14 features, terminal target)** | **0.093955** | **0.048872** | **0.119072** |
+| state | 0.093427 | 0.048829 | 0.117484 |
+| rate | 0.093320 | 0.048698 | 0.118470 |
+| short (near target) | 0.096275 | 0.049001 | 0.114904 |
+| clock (stage only) | 0.091516 | 0.047892 | 0.132294 |
+| simple | 0.097136 | 0.047085 | 0.105014 |
+| ucb | 0.101696 | 0.049349 | 0.107029 |
+| keep | 0.095079 | 0.047461 | 0.116767 |
+| increase | 0.090221 | 0.049018 | 0.158657 |
+
+What this established:
+
+- On the calibration task, memory significantly beat simple,
+  keep, reduce, ucb and short — the first wins over doing nothing
+  and over the fixed rule. It still lost significantly to
+  increase and to clock.
+- Memory beat short on digits (+0.00232) and iris (+0.00417):
+  the reward-horizon diagnosis of section 6 was confirmed with
+  clean counterfactual labels.
+- Clock — a policy that sees only the decision index — beat
+  memory on digits and wine. What the regressor learned is
+  mostly a schedule, not state-dependent judgment.
+- rate and state matched memory almost everywhere: the added
+  features (learning rate, previous action, streak, changes)
+  carried no measurable signal at 448 rows.
+- Swap audit (test split, shuffled minus own): digits −0.000206
+  [−0.000873, +0.000418], wine +0.000049 [−0.000241, +0.000316],
+  iris +0.000463 [−0.000199, +0.001094]. No evidence that the
+  chosen paths are matched to their seeds. An oracle assignment
+  bound does exist (headroom 0.0030 digits, 0.0017 wine,
+  0.0042 iris), and validation-based assignment recovered about
+  38% of it on digits — the room is real, memory takes none of it.
+
+## 8. Ten times the calibration (kairos_scale.py)
+
+Author's run: 960 calibration trials, 4,467 fork rows, about
+7.55M updates, 106.9 s including the swap audit; the same
+conclusions held on an additional 64 evaluation seeds.
+
+| policy | digits | wine | iris |
+|---|---|---|---|
+| memory, 96 trials | 0.093955 | 0.048872 | 0.119072 |
+| memory, 960 trials | 0.093768 | 0.048523 | 0.125269 |
+| state, 960 trials | 0.092849 | 0.048436 | 0.125656 |
+| clock | 0.091516 | 0.047892 | 0.132294 |
+
+Paired bootstrap (10,000 resamples): scaling the calibration did
+not significantly improve digits or wine, and significantly
+worsened iris. More experience alone does not fix it.
+
+Removing the progress gate from clock exposed what was learned:
+at both 96 and 960 trials the learned procedure is the same fixed
+schedule — (warm, warm, warm, hot, hot), i.e. double the learning
+rate three times, then restore the best checkpoint at a quarter
+of the learning rate twice. (The restore target uses the
+validation trace.) Played as a stateless fixed five moves it
+scores 0.091032 on digits and 0.047956 on wine, beating memory
+(960) significantly on both — values Muse reproduced exactly
+with an independent run. On iris the same schedule collapses to
+0.148283, far worse than memory's 0.119072: the schedule is
+specific to the digits/wine regime.
+
+The bottleneck is also in generation, not only in assignment:
+optimally reassigning the paths memory (960) itself generated on
+digits — with test knowledge and the original usage counts —
+gives 0.091972, still worse than clock's 0.091516. (With free
+usage counts some room remains; checked by an integer
+certificate.)
+
+## 9. Next design: learn the deviation, not the action
+
+Proposed by the author, not yet tested. Keep a strong fixed
+schedule as the default. Learn only the value of breaking it at
+this moment:
+
+    advantage = loss_following_schedule
+                − loss_after_one_deviation
+    action    = best alternative
+                if predicted advantage > uncertainty margin
+                else scheduled action
+
+Both branches share the subsequent steps and minibatches. When
+experience is thin, the schedule is followed; a deviation is
+taken only where the recorded evidence says breaking the rule
+pays. Open point from section 8: the base schedule is
+task-dependent (it collapses on iris), so choosing the schedule
+is part of the design, not a constant.
